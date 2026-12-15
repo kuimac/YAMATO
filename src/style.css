@@ -746,49 +746,54 @@ input[type="range"] {
   .era-filters > span { display: none; }
   #stage { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
   #events {
-    display: flex;
-    flex-direction: column;
+    display: block;
     border-left: 0;
     border-top: 1px solid #d9cbb3;
     height: auto;
-    max-height: 46vh;
-    overflow: hidden;
+    max-height: none;
+    overflow: visible;
   }
   #event-panel > summary {
     pointer-events: none;
     list-style: none;
+    padding: 6px 14px 2px;
   }
   #event-panel > summary::-webkit-details-marker { display: none; }
   #event-panel > summary::marker { content: ""; }
   .event-fold > summary {
-    padding: 4px 14px 8px;
+    padding: 2px 10px 4px;
     cursor: pointer;
     font-size: 13px;
   }
-  .event-fold:not([open]) { flex: none; }
+  .event-fold:not([open]) { flex: 1 1 40%; }
   .event-fold:not([open]) > :not(summary) { display: none; }
   .event-fold[open] {
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 1 1 100%;
+    max-height: 22vh;
     overflow: auto;
   }
   .event-nav,
   #event-panel ol,
-  .event-empty { flex: none; }
-  #event-panel ol li:nth-child(n + 4) { display: none; }
+  .event-empty { flex: 0 0 100%; }
+  .event-nav { padding-bottom: 4px; }
+  #event-panel ol { padding-bottom: 6px; }
+  #event-panel li .event-row { padding: 4px 8px; }
+  #event-panel ol li:nth-child(n + 2) { display: none; }
   #event-panel {
     display: flex;
     flex-direction: column;
     height: auto;
     min-height: 0;
-    max-height: 100%;
-    overflow: hidden;
+    max-height: none;
+    overflow: visible;
   }
   #event-panel::details-content {
     display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    flex: 1 1 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: start;
+    overflow: visible;
+    flex: none;
     min-height: 0;
   }
   #event-panel ol {
