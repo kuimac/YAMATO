@@ -113,9 +113,20 @@ async function mount(data: Dataset): Promise<void> {
         <p id="date-label"></p>
         <p id="gengo-label"></p>
       </div>
-      <div id="filters" class="filters"></div>
-      <div id="mode-switch" class="mode-switch" role="radiogroup" aria-label="表示モード"></div>
-      <div id="era-filters" class="era-filters" role="group" aria-label="時代で絞り込む"></div>
+      <div class="folds">
+        <details class="fold">
+          <summary>人物</summary>
+          <div id="filters" class="filters"></div>
+        </details>
+        <details class="fold">
+          <summary>表示</summary>
+          <div id="mode-switch" class="mode-switch" role="radiogroup" aria-label="表示モード"></div>
+        </details>
+        <details class="fold">
+          <summary>時代</summary>
+          <div id="era-filters" class="era-filters" role="group" aria-label="時代で絞り込む"></div>
+        </details>
+      </div>
     </header>
     <div id="stage">
       <div id="map"></div>
@@ -124,6 +135,21 @@ async function mount(data: Dataset): Promise<void> {
     <footer id="timeline"></footer>
   `
   document.body.append(app)
+
+  const desktopFolds = window.matchMedia('(min-width: 801px)')
+  const syncFolds = () => {
+    for (const fold of app.querySelectorAll<HTMLDetailsElement>('.fold')) {
+      if (desktopFolds.matches) {
+        if (!fold.open) fold.dataset.forced = '1'
+        fold.open = true
+      } else if (fold.dataset.forced) {
+        fold.open = false
+        delete fold.dataset.forced
+      }
+    }
+  }
+  desktopFolds.addEventListener('change', syncFolds)
+  syncFolds()
 
   const dateLabel = app.querySelector('#date-label') as HTMLElement
   const gengoLabel = app.querySelector('#gengo-label') as HTMLElement

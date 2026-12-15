@@ -107,11 +107,14 @@ export async function createMap(element: HTMLElement): Promise<MapView> {
 
   const onResize = () => map.invalidateSize()
   window.addEventListener('resize', onResize)
+  const resizeObserver = new ResizeObserver(onResize)
+  resizeObserver.observe(map.getContainer())
   requestAnimationFrame(onResize)
 
   return {
     sync,
     destroy() {
+      resizeObserver.disconnect()
       window.removeEventListener('resize', onResize)
       map.remove()
     },

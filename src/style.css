@@ -693,6 +693,18 @@ input[type="range"] {
 }
 
 @media (min-width: 801px) {
+  .folds { display: contents; }
+  .fold { display: flex; flex-wrap: wrap; align-items: center; }
+  .fold:has(#filters) { margin-left: auto; }
+  .fold:has(#mode-switch),
+  .fold:has(#era-filters) { flex-basis: 100%; }
+  .fold > summary { display: none; }
+  .fold::details-content { display: flex; }
+  .fold:not([open]) > .filters,
+  .fold:not([open]) > .mode-switch,
+  .fold:not([open]) > .era-filters { display: flex; }
+  #filters { margin-left: 0; }
+
   #event-panel > summary {
     pointer-events: none;
     list-style: none;
@@ -702,18 +714,47 @@ input[type="range"] {
 }
 
 @media (max-width: 800px) {
+  header { padding: 8px 12px 6px; gap: 6px 10px; }
+  .folds {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fold {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .fold[open] { flex-basis: 100%; }
+  .fold > summary {
+    list-style: none;
+    cursor: pointer;
+    border: 1px solid #cbbfa6;
+    border-radius: 999px;
+    padding: 4px 10px;
+    background: transparent;
+    font-size: 12px;
+  }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::marker { content: ""; }
+  .fold[open] > summary { background: #fffaf1; }
+  .fold:not([open]) > :not(summary) { display: none; }
+  .mode-switch > span,
+  .era-filters > span { display: none; }
   #stage { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
   #events {
     display: block;
     border-left: 0;
     border-top: 1px solid #d9cbb3;
     height: auto;
-    max-height: 42vh;
+    max-height: 30vh;
     overflow: auto;
   }
   #events:has(#event-panel.picking) {
     height: auto;
-    max-height: 46vh;
+    max-height: 40vh;
   }
   #event-panel {
     display: block;
