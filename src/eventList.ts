@@ -26,7 +26,7 @@ export function createEventList(
 ): EventList {
   const details = document.createElement('details')
   details.id = 'event-panel'
-  details.open = window.matchMedia('(min-width: 801px)').matches
+  details.open = true
   const summary = document.createElement('summary')
   summary.textContent = '出来事'
   const nav = document.createElement('div')
@@ -52,9 +52,26 @@ export function createEventList(
 
   const desktop = window.matchMedia('(min-width: 801px)')
   const keepOpen = () => {
-    if (desktop.matches) details.open = true
+    if (!desktop.matches) return
+    details.open = true
+    for (const fold of details.querySelectorAll<HTMLDetailsElement>('.event-fold')) {
+      if (!fold.open) fold.dataset.forced = '1'
+      fold.open = true
+    }
   }
-  desktop.addEventListener('change', keepOpen)
+  const collapseForced = () => {
+    if (desktop.matches) return
+    for (const fold of details.querySelectorAll<HTMLDetailsElement>('.event-fold')) {
+      if (!fold.dataset.forced) continue
+      fold.open = false
+      delete fold.dataset.forced
+    }
+  }
+  desktop.addEventListener('change', () => {
+    keepOpen()
+    collapseForced()
+  })
+  keepOpen()
 
   return {
     setEvents(events, month) {
@@ -125,6 +142,10 @@ export function createEventList(
 function createEventNarrow(onNarrow: (query: string, types: ReadonlySet<EventType>) => void): HTMLElement {
   const chosen = new Set<EventType>(EVENT_TYPES)
   let query = ''
+  const fold = document.createElement('details')
+  fold.className = 'event-fold'
+  const foldSummary = document.createElement('summary')
+  foldSummary.textContent = '出来事を探す'
   const root = document.createElement('div')
   root.className = 'event-narrow'
   const input = document.createElement('input')
@@ -170,6 +191,7 @@ function createEventNarrow(onNarrow: (query: string, types: ReadonlySet<EventTyp
   })
   types.append(all, ...buttons)
   root.append(input, types)
+  fold.append(foldSummary, root)
 
   function paint(): void {
     const every = chosen.size === EVENT_TYPES.length
@@ -184,7 +206,7 @@ function createEventNarrow(onNarrow: (query: string, types: ReadonlySet<EventTyp
   }
 
   paint()
-  return root
+  return fold
 }
 
 function eventIcons(
@@ -230,6 +252,10 @@ function createPersonPicker(
     return a.kana.localeCompare(b.kana, 'ja')
   })
 
+  const fold = document.createElement('details')
+  fold.className = 'event-fold'
+  const foldSummary = document.createElement('summary')
+  foldSummary.textContent = '人物を選ぶ'
   const root = document.createElement('div')
   root.className = 'event-people'
   const bar = document.createElement('div')
@@ -337,7 +363,9 @@ function createPersonPicker(
   function publish(): void {
     refreshAllButton()
     clear.hidden = selected.size === 0
-    toggle.textContent = selected.size === 0 ? '人物を選ぶ' : `人物　${selected.size}人`
+    const peopleLabel = selected.size === 0 ? '人物を選ぶ' : `人物　${selected.size}人`
+    toggle.textContent = peopleLabel
+    foldSummary.textContent = peopleLabel
     picks.replaceChildren()
     for (const person of people) {
       if (!selected.has(person.id)) continue
@@ -379,8 +407,9 @@ function createPersonPicker(
 
   bar.append(toggle, all, clear)
   root.append(bar, picks, picker)
+  fold.append(foldSummary, root)
   return {
-    root,
+    root: fold,
     setRoster(allowed: ReadonlySet<string> | null) {
       roster = allowed
       let dropped = false

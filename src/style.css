@@ -711,6 +711,7 @@ input[type="range"] {
   }
   #event-panel > summary::-webkit-details-marker { display: none; }
   #event-panel > summary::marker { content: ""; }
+  .event-fold > summary { display: none; }
 }
 
 @media (max-width: 800px) {
@@ -745,34 +746,55 @@ input[type="range"] {
   .era-filters > span { display: none; }
   #stage { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
   #events {
-    display: block;
+    display: flex;
+    flex-direction: column;
     border-left: 0;
     border-top: 1px solid #d9cbb3;
     height: auto;
-    max-height: 30vh;
+    max-height: 46vh;
+    overflow: hidden;
+  }
+  #event-panel > summary {
+    pointer-events: none;
+    list-style: none;
+  }
+  #event-panel > summary::-webkit-details-marker { display: none; }
+  #event-panel > summary::marker { content: ""; }
+  .event-fold > summary {
+    padding: 4px 14px 8px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .event-fold:not([open]) { flex: none; }
+  .event-fold:not([open]) > :not(summary) { display: none; }
+  .event-fold[open] {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
   }
-  #events:has(#event-panel.picking) {
-    height: auto;
-    max-height: 40vh;
-  }
+  .event-nav,
+  #event-panel ol,
+  .event-empty { flex: none; }
+  #event-panel ol li:nth-child(n + 4) { display: none; }
   #event-panel {
-    display: block;
+    display: flex;
+    flex-direction: column;
     height: auto;
     min-height: 0;
-    max-height: none;
-    overflow: visible;
+    max-height: 100%;
+    overflow: hidden;
   }
   #event-panel::details-content {
-    display: block;
-    overflow: visible;
-    flex: none;
-    min-height: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
   }
   #event-panel ol {
     overflow: visible;
   }
-  #event-panel.picking { max-height: none; }
+  #event-panel.picking { max-height: 100%; }
   #event-panel.picking .event-people {
     flex: 1;
     min-height: 0;
@@ -786,8 +808,6 @@ input[type="range"] {
   #event-panel.picking .person-picker-list {
     max-height: 22vh;
   }
-  #event-panel.picking ol,
-  #event-panel.picking .event-nav { display: none; }
   #date-label { font-size: 18px; }
   .filters { margin-left: 0; }
   footer { grid-template-columns: auto minmax(0, 1fr); }
