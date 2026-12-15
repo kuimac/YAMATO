@@ -756,14 +756,29 @@ input[type="range"] {
   #event-panel > summary {
     pointer-events: none;
     list-style: none;
-    padding: 6px 14px 2px;
+    padding: 2px 12px 0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
   }
   #event-panel > summary::-webkit-details-marker { display: none; }
   #event-panel > summary::marker { content: ""; }
-  .event-fold > summary {
-    padding: 2px 10px 4px;
-    cursor: pointer;
-    font-size: 13px;
+  #event-panel .event-fold > summary {
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+  #event-panel .event-nav {
+    gap: 6px;
+    padding: 1px 10px 1px;
+  }
+  #event-panel .event-nav button {
+    padding: 0 8px;
+    font-size: 11px;
+    line-height: 1.5;
+    border-radius: 6px;
   }
   .event-fold:not([open]) { flex: 1 1 40%; }
   .event-fold:not([open]) > :not(summary) { display: none; }
@@ -775,8 +790,7 @@ input[type="range"] {
   .event-nav,
   #event-panel ol,
   .event-empty { flex: 0 0 100%; }
-  .event-nav { padding-bottom: 4px; }
-  #event-panel ol { padding-bottom: 6px; }
+  #event-panel ol { padding-bottom: 4px; }
   #event-panel li .event-row { padding: 4px 8px; }
   #event-panel ol li:nth-child(n + 2) { display: none; }
   #event-panel {
