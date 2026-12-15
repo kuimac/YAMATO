@@ -1,0 +1,24 @@
+{
+  "name": "yamato",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test src/timeline.test.ts src/deriveState.test.ts src/dataset.test.ts",
+    "validate": "node scripts/validate-csv.mjs"
+  },
+  "engines": {
+    "node": ">=22.6"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vite": "^6.4.6"
+  }
+}

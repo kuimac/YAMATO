@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+  <rect width="300" height="400" fill="#e7dcc4"/>
+  <circle cx="150" cy="168" r="58" fill="none" stroke="#1e3a5f" stroke-width="3"/>
+  <text x="150" y="182" text-anchor="middle" font-size="40" fill="#1e3a5f" font-family="serif">皇</text>
+</svg>
