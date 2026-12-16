@@ -130,6 +130,8 @@ async function mount(data: Dataset): Promise<void> {
     </header>
     <div id="stage">
       <div id="map"></div>
+      <button type="button" id="menu-toggle" aria-expanded="false" aria-controls="float-menu">メニュー</button>
+      <div id="float-menu" hidden></div>
       <aside id="events"></aside>
     </div>
     <footer id="timeline"></footer>
@@ -137,6 +139,37 @@ async function mount(data: Dataset): Promise<void> {
   document.body.append(app)
 
   const desktopFolds = window.matchMedia('(min-width: 801px)')
+  const menuButton = app.querySelector('#menu-toggle') as HTMLButtonElement
+  const floatMenu = app.querySelector('#float-menu') as HTMLElement
+  const closeMenu = () => {
+    floatMenu.hidden = true
+    menuButton.setAttribute('aria-expanded', 'false')
+    menuButton.textContent = 'メニュー'
+  }
+  const placeMenu = () => {
+    const folds = app.querySelector('.folds') as HTMLElement
+    const header = app.querySelector('header') as HTMLElement
+    const panel = app.querySelector('#event-panel') as HTMLElement | null
+    const nav = panel?.querySelector('.event-nav')
+    if (desktopFolds.matches) {
+      header.append(folds)
+      if (panel && nav) {
+        for (const fold of app.querySelectorAll('.event-fold')) panel.insertBefore(fold, nav)
+      }
+      closeMenu()
+      return
+    }
+    floatMenu.append(folds)
+    for (const fold of app.querySelectorAll('.event-fold')) floatMenu.append(fold)
+  }
+  menuButton.addEventListener('click', () => {
+    const open = floatMenu.hidden
+    floatMenu.hidden = !open
+    menuButton.setAttribute('aria-expanded', open ? 'true' : 'false')
+    menuButton.textContent = open ? '閉じる' : 'メニュー'
+    if (!open) return
+    for (const fold of floatMenu.querySelectorAll<HTMLDetailsElement>('details')) fold.open = true
+  })
   const syncFolds = () => {
     for (const fold of app.querySelectorAll<HTMLDetailsElement>('.fold')) {
       if (desktopFolds.matches) {
@@ -147,6 +180,7 @@ async function mount(data: Dataset): Promise<void> {
         delete fold.dataset.forced
       }
     }
+    placeMenu()
   }
   desktopFolds.addEventListener('change', syncFolds)
   syncFolds()
@@ -190,6 +224,7 @@ async function mount(data: Dataset): Promise<void> {
       if (query.trim()) eventList.revealCurrent()
     },
   )
+  placeMenu()
 
   let showBushi = true
   let showCourt = true

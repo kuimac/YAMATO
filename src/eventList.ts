@@ -54,14 +54,14 @@ export function createEventList(
   const keepOpen = () => {
     if (!desktop.matches) return
     details.open = true
-    for (const fold of details.querySelectorAll<HTMLDetailsElement>('.event-fold')) {
+    for (const fold of document.querySelectorAll<HTMLDetailsElement>('.event-fold')) {
       if (!fold.open) fold.dataset.forced = '1'
       fold.open = true
     }
   }
   const collapseForced = () => {
     if (desktop.matches) return
-    for (const fold of details.querySelectorAll<HTMLDetailsElement>('.event-fold')) {
+    for (const fold of document.querySelectorAll<HTMLDetailsElement>('.event-fold')) {
       if (!fold.dataset.forced) continue
       fold.open = false
       delete fold.dataset.forced
