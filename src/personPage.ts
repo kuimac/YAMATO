@@ -1,5 +1,5 @@
 import './style.css'
-import { lifeYears, loadBios, loadPortraits, portraitCredit, portraitPage, portraitUrl } from './catalog.ts'
+import { lifeYears, loadBios, loadPortraits, portraitArtist, portraitLicense, portraitSourceUrl, portraitUrl } from './catalog.ts'
 import { CATEGORY_LABEL, EVENT_TYPE_LABEL } from './labels.ts'
 import { loadDataset } from './load.ts'
 import { placeNameAt } from './deriveState.ts'
@@ -48,10 +48,22 @@ async function main(): Promise<void> {
     figure.append(image)
     if (portrait) {
       const credit = document.createElement('figcaption')
+      credit.className = 'portrait-credit'
+      const artist = portraitArtist(portrait)
+      if (artist) credit.append(creditLine('作者', artist))
+      const license = portraitLicense(portrait)
+      if (license) credit.append(creditLine('ライセンス', license))
       const source = document.createElement('a')
-      source.href = portraitPage(portrait.title)
+      source.href = portraitSourceUrl(portrait)
+      source.target = '_blank'
+      source.rel = 'noopener noreferrer'
       source.textContent = 'Wikimedia Commons'
-      credit.append(`${portraitCredit(portrait)} / `, source)
+      const line = creditLine('出典', '')
+      line.append(source)
+      if (portrait.title) {
+        line.append(document.createTextNode(`（${portrait.title}）`))
+      }
+      credit.append(line)
       figure.append(credit)
     } else {
       const credit = document.createElement('figcaption')
@@ -123,6 +135,15 @@ async function main(): Promise<void> {
   } catch (error) {
     if (boot) boot.textContent = error instanceof Error ? error.message : '読み込めませんでした'
   }
+}
+
+function creditLine(label: string, value: string): HTMLParagraphElement {
+  const line = document.createElement('p')
+  const name = document.createElement('span')
+  name.textContent = label
+  line.append(name)
+  if (value) line.append(document.createTextNode(value))
+  return line
 }
 
 function wikipediaUrl(title: string): string {

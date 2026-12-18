@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { castleLordNames, castleVisible, EVENT_TYPES, eventVisible, placementAt, placeNameAt, prepare, surveyTrail } from './deriveState.ts'
+import { castleLordNames, castleVisible, EVENT_TYPES, eventVisible, flightPoint, headPlacement, placementAt, placeNameAt, prepare, surveyTrail } from './deriveState.ts'
 import { dateToIndex } from './timeline.ts'
 import type { Dataset, HistEvent } from './types.ts'
 
@@ -87,6 +87,43 @@ describe('人物の位置', () => {
     ]))
     assert.equal(placementAt(left, 'p', 12)?.placeId, 'a')
     assert.equal(placementAt(left, 'p', 13), null)
+  })
+})
+
+describe('首の飛行', () => {
+  const prepared = prepare(dataset([
+    event({ id: 'in', type: 'appear', index: 10, placeId: 'a', personIds: ['p'] }),
+    event({ id: 'die', type: 'death', index: 12, placeId: 'a', personIds: ['p'] }),
+    event({ id: 'show', type: 'note', index: 14, placeId: 'a', personIds: ['p'], scope: 'flight' }),
+    event({ id: 'fly', type: 'note', index: 15, placeId: 'b', personIds: ['p'], scope: 'flight', order: 1 }),
+  ]))
+
+  it('晒されている月は出発の場所に留まる', () => {
+    assert.deepEqual(headPlacement(prepared.flights.get('p'), 14), {
+      placeId: 'a',
+      fromPlaceId: null,
+      flying: false,
+    })
+  })
+
+  it('着く月は前の場所から飛び、翌月には消える', () => {
+    assert.deepEqual(headPlacement(prepared.flights.get('p'), 15), {
+      placeId: 'b',
+      fromPlaceId: 'a',
+      flying: true,
+    })
+    assert.equal(headPlacement(prepared.flights.get('p'), 16), null)
+  })
+
+  it('死去の翌月でも首は出る', () => {
+    assert.equal(placementAt(prepared, 'p', 14), null)
+    assert.equal(headPlacement(prepared.flights.get('p'), 14)?.placeId, 'a')
+  })
+
+  it('弧の中間は直線より北に膨らむ', () => {
+    const mid = flightPoint({ lat: 35, lng: 135 }, { lat: 36, lng: 140 }, 0.5)
+    assert.ok(mid.lat > 35.5)
+    assert.ok(mid.lng > 135 && mid.lng < 140)
   })
 })
 

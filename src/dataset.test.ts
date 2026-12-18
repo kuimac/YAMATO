@@ -56,6 +56,30 @@ describe('初期データ', () => {
     )
   })
 
+  it('奥の細道の道筋は hosomichi に分かれる', () => {
+    const road = data.events.filter((event) => event.scope === 'hosomichi')
+    assert.equal(road[0]?.date, '1689-03')
+    assert.equal(road.at(-1)?.placeId, 'ogaki')
+    assert.equal(road.at(-1)?.date, '1689-08')
+    const overview = data.events.filter((event) => event.personIds.includes('basho') && event.scope === '')
+    assert.deepEqual(
+      overview.map((event) => event.type),
+      ['appear', 'move', 'death'],
+    )
+    const history = prepare({
+      ...data,
+      events: data.events.filter((event) => event.scope !== 'hosomichi' && event.scope !== 'survey'),
+    })
+    assert.equal(placementAt(history, 'basho', dateToIndex(1689, 5))?.placeId, 'edo')
+    const journey = prepare({ ...data, events: data.events.filter((event) => event.scope !== 'survey') })
+    assert.equal(placementAt(journey, 'basho', dateToIndex(1689, 3))?.placeId, 'edo')
+    assert.equal(placementAt(journey, 'basho', dateToIndex(1689, 4))?.placeId, 'sukagawa')
+    assert.equal(placementAt(journey, 'basho', dateToIndex(1689, 5))?.placeId, 'oishida')
+    assert.equal(placementAt(journey, 'basho', dateToIndex(1689, 6))?.placeId, 'sakata')
+    assert.equal(placementAt(journey, 'basho', dateToIndex(1689, 7))?.placeId, 'yamanaka')
+    assert.equal(placementAt(journey, 'basho', dateToIndex(1689, 8))?.placeId, 'ogaki')
+  })
+
   it('各時代を通せる件数がある', () => {
     assert.ok(data.people.length >= 40)
     assert.ok(data.places.length >= 40)

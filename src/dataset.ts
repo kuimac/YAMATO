@@ -138,13 +138,17 @@ export function buildDataset(texts: {
       personIds,
       placeId: row.place_id ?? '',
       importance: importance as 1 | 2,
-      scope: (row.scope ?? '') as '' | 'survey',
+      scope: (row.scope ?? '') as '' | 'survey' | 'flight' | 'hosomichi',
     }
     if (!event.id) bad('events.csv に id が空の行があります')
     if (!event.title) bad(`出来事 ${event.id} の title が空です`)
     if (!TYPES.has(event.type)) bad(`出来事 ${event.id} の type が不正です: ${row.type}`)
     if (importance !== 1 && importance !== 2) bad(`出来事 ${event.id} の importance は 1 か 2 です`)
-    if (event.scope !== '' && event.scope !== 'survey') bad(`出来事 ${event.id} の scope が不正です: ${row.scope}`)
+    if (event.scope !== '' && event.scope !== 'survey' && event.scope !== 'flight' && event.scope !== 'hosomichi') {
+      bad(`出来事 ${event.id} の scope が不正です: ${row.scope}`)
+    }
+    if (event.scope === 'hosomichi' && personIds.length === 0) bad(`出来事 ${event.id} の hosomichi には人物が必要です`)
+    if (event.scope === 'flight' && personIds.length === 0) bad(`出来事 ${event.id} の flight には人物が必要です`)
     if (!event.placeId || !placesById.has(event.placeId)) {
       bad(`出来事 ${event.id} の place_id が見つかりません: ${event.placeId}`)
     }

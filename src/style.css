@@ -198,6 +198,7 @@ button:focus-visible, input:focus-visible {
 .swatch-line.hideso { border-top: 3px dashed #c47a2c; }
 .swatch-line.yaoji { border-top: 3px dashed #7a3e9d; }
 .swatch-line.gunzo { border-top: 3px dashed #0e7c86; }
+.swatch-line.hosomichi { border-top-color: #3e5c3a; }
 
 #events {
   min-height: 0;
@@ -587,6 +588,14 @@ input[type="range"] {
   width: max-content;
   pointer-events: auto;
 }
+
+.pin.head .dot {
+  background: #f7f1e4;
+  border-color: #9c3b2e;
+  box-shadow: 0 0 0 3px rgba(156, 59, 46, 0.45);
+}
+
+.pin.head .label { color: #9c3b2e; }
 
 .pin .dot {
   width: 12px;
@@ -1000,6 +1009,13 @@ body.page-scroll {
 }
 
 .person-card-name { font-weight: 700; font-size: 15px; }
+
+.person-card-source {
+  margin-top: 4px;
+  color: #8a7560;
+  font-size: 11px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+}
 .person-card-attr {
   display: inline-block;
   width: fit-content;
@@ -1063,7 +1079,17 @@ body.page-scroll {
   margin-top: 8px;
   color: #6d5e4c;
   font-size: 12px;
+  line-height: 1.5;
   font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+}
+
+.portrait-credit p { margin: 0; }
+
+.portrait-credit span {
+  display: inline-block;
+  min-width: 4.5em;
+  margin-right: 0.4em;
+  color: #8a7560;
 }
 
 .profile figcaption a { color: inherit; }

@@ -145,7 +145,7 @@ async function main(): Promise<void> {
       }
       const note = document.createElement('p')
       note.className = 'credit-note'
-      note.textContent = '肖像は Wikimedia Commons のパブリックドメイン資料です。個別のページに出典を記しています。'
+      note.textContent = '肖像の出典は Wikimedia Commons です。作者・ライセンス・ファイルへのリンクは、各人物のページに記しています。'
       wrap.append(note)
       return wrap
     }
@@ -169,6 +169,12 @@ async function main(): Promise<void> {
       meta.className = 'person-card-meta'
       meta.textContent = lifeYears(person)
       body.append(name, attr, meta)
+      if (portraits.has(person.id)) {
+        const source = document.createElement('span')
+        source.className = 'person-card-source'
+        source.textContent = '出典　Wikimedia Commons'
+        body.append(source)
+      }
       link.append(image, body)
       return link
     }

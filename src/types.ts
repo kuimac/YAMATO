@@ -57,7 +57,7 @@ export interface HistEvent {
   personIds: string[]
   placeId: string
   importance: 1 | 2
-  scope: '' | 'survey'
+  scope: '' | 'survey' | 'flight' | 'hosomichi'
 }
 
 export interface Nengo {

@@ -16,10 +16,30 @@ export function portraitPage(title: string): string {
   return `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`
 }
 
-export function portraitCredit(portrait: Portrait): string {
-  const artist = portrait.artist.replace(/Unknown author/gi, '').replace(/uploader/gi, '').trim()
-  if (artist.length > 0 && artist.length < 40) return `${artist} / パブリックドメイン`
-  return 'パブリックドメイン'
+export function portraitArtist(portrait: Portrait): string {
+  const raw = portrait.artist.replace(/^ja:/, '').trim()
+  if (!raw || /uploader/i.test(raw)) return ''
+  const cleaned = raw
+    .replace(/unknown author/gi, '')
+    .replace(/unknown artist/gi, '')
+    .replace(/\bunknown\b/gi, '')
+    .replace(/不明。?/g, '')
+    .replace(/\(unknown\)/gi, '')
+    .replace(/^[\s,.()]+|[\s,.()]+$/g, '')
+    .trim()
+  return cleaned
+}
+
+export function portraitLicense(portrait: Portrait): string {
+  const license = portrait.license.trim()
+  if (/^public domain$/i.test(license)) return 'パブリックドメイン'
+  if (/^cc0$/i.test(license)) return 'CC0'
+  return license
+}
+
+export function portraitSourceUrl(portrait: Portrait): string {
+  if (/^https?:\/\//.test(portrait.source)) return portrait.source
+  return portraitPage(portrait.title)
 }
 
 export async function loadTable(name: string): Promise<Record<string, string>[]> {

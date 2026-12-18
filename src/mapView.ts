@@ -9,6 +9,7 @@ export interface MapPerson {
   summary: string
   lat: number
   lng: number
+  kind?: 'head'
 }
 
 export interface MapSpot {
@@ -129,7 +130,11 @@ function ringOffset(index: number, count: number): string {
 
 function personHtml(person: MapPerson, offset: string): string {
   const [x, y] = offset.split(',')
-  return `<div class="pin person ${person.category}" style="transform:translate(${Number(x) - 6}px, ${Number(y) - 6}px)" title="${escapeHtml(person.summary)}"><span class="dot"></span><span class="label">${escapeHtml(person.name)}</span></div>`
+  const shift = `translate(${Number(x) - 6}px, ${Number(y) - 6}px)`
+  if (person.kind === 'head') {
+    return `<div class="pin head" style="transform:${shift}" title="${escapeHtml(person.summary)}"><span class="dot"></span><span class="label">${escapeHtml(person.name)}</span></div>`
+  }
+  return `<div class="pin person ${person.category}" style="transform:${shift}" title="${escapeHtml(person.summary)}"><span class="dot"></span><span class="label">${escapeHtml(person.name)}</span></div>`
 }
 
 function spotHtml(spot: MapSpot): string {

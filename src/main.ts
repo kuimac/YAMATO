@@ -1,6 +1,6 @@
 import 'leaflet/dist/leaflet.css'
 import './style.css'
-import { castleLordNames, castleVisible, eventsUntil, EVENT_TYPES, eventVisible, placementAt, placeNameAt, prepare, surveyTrail } from './deriveState.ts'
+import { castleLordNames, castleVisible, eventsUntil, EVENT_TYPES, eventVisible, flightPoint, headPlacement, placementAt, placeNameAt, prepare, surveyTrail } from './deriveState.ts'
 import { createEventList } from './eventList.ts'
 import { loadDataset } from './load.ts'
 import { createMap } from './mapView.ts'
@@ -72,6 +72,8 @@ const MEIJI_CIRCLE = new Set([
 ])
 const MEIJI_START = dateToIndex(1851, 2)
 const MEIJI_FOCUS = dateToIndex(1864, 7)
+const HOSOMICHI_CIRCLE = new Set(['basho'])
+type ViewMode = 'history' | 'ino' | 'meiji' | 'bungo' | 'hosomichi'
 
 async function main(): Promise<void> {
   const boot = document.getElementById('boot')
@@ -86,7 +88,7 @@ async function main(): Promise<void> {
 }
 
 async function mount(data: Dataset): Promise<void> {
-  let viewMode: 'history' | 'ino' | 'meiji' | 'bungo' = 'history'
+  let viewMode: ViewMode = 'history'
   let rangeStart = 0
   let rangeEnd = TIMELINE_END
   const surveyMonths = data.events
@@ -94,10 +96,18 @@ async function mount(data: Dataset): Promise<void> {
     .map((event) => event.index)
   const surveyStart = Math.min(...surveyMonths)
   const surveyEnd = Math.max(...surveyMonths)
-  const eventsForMode = () => (viewMode === 'ino' ? data.events : data.events.filter((event) => event.scope !== 'survey'))
+  const eventsForMode = () =>
+    data.events.filter((event) => {
+      if (event.scope === 'survey') return viewMode === 'ino'
+      if (event.scope === 'hosomichi') return viewMode === 'hosomichi'
+      return true
+    })
   const bungoIndexes = data.events.filter((event) => event.personIds.some((id) => BUNGO_CIRCLE.has(id))).map((event) => event.index)
   const bungoStart = Math.min(...bungoIndexes)
   const bungoEnd = Math.max(...bungoIndexes)
+  const hosomichiIndexes = data.events.filter((event) => event.scope === 'hosomichi').map((event) => event.index)
+  const hosomichiStart = Math.min(...hosomichiIndexes)
+  const hosomichiEnd = Math.max(...hosomichiIndexes)
   let prepared = prepare({ ...data, events: eventsForMode() })
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const app = document.createElement('div')
@@ -241,6 +251,10 @@ async function mount(data: Dataset): Promise<void> {
   let frame = 0
   let lastTick = 0
   const glide = new Map<string, { lat: number; lng: number }>()
+  const flightClock = new Map<string, number>()
+  let flightFrame = 0
+  let flightLast = 0
+  let flightHold = 0
 
   const bar = createTimelineBar(app.querySelector('#timeline') as HTMLElement, {
     end: TIMELINE_END,
@@ -330,12 +344,22 @@ async function mount(data: Dataset): Promise<void> {
   bungoButton.setAttribute('aria-checked', 'false')
   bungoButton.title = '文豪30人と、その人の出来事だけを見る'
   bungoButton.addEventListener('click', () => setViewMode('bungo'))
-  modeSwitch.append(modeCaption, defaultMode, inoButton, meijiButton, bungoButton)
+  const hosomichiButton = document.createElement('button')
+  hosomichiButton.type = 'button'
+  hosomichiButton.className = 'filter'
+  hosomichiButton.textContent = '奥の細道'
+  hosomichiButton.setAttribute('role', 'radio')
+  hosomichiButton.setAttribute('aria-checked', 'false')
+  hosomichiButton.title = '松尾芭蕉の奥の細道だけを見る'
+  hosomichiButton.addEventListener('click', () => setViewMode('hosomichi'))
+  modeSwitch.append(modeCaption, defaultMode, inoButton, meijiButton, bungoButton, hosomichiButton)
+  const inoLegend =
+    '<span><i class="swatch-line ino"></i>伊能忠敬</span><span><i class="swatch-line mamiya"></i>間宮林蔵</span><span><i class="swatch-line sadabei"></i>坂部貞兵衛</span><span><i class="swatch-line hideso"></i>伊能秀蔵</span><span><i class="swatch-line yaoji"></i>坂部八百次</span><span><i class="swatch-line gunzo"></i>平山郡蔵</span>'
+  const hosomichiLegend = '<span><i class="swatch-line hosomichi"></i>奥の細道</span>'
   const trailLegend = document.createElement('div')
   trailLegend.className = 'trail-legend'
   trailLegend.hidden = true
-  trailLegend.innerHTML =
-    '<span><i class="swatch-line ino"></i>伊能忠敬</span><span><i class="swatch-line mamiya"></i>間宮林蔵</span><span><i class="swatch-line sadabei"></i>坂部貞兵衛</span><span><i class="swatch-line hideso"></i>伊能秀蔵</span><span><i class="swatch-line yaoji"></i>坂部八百次</span><span><i class="swatch-line gunzo"></i>平山郡蔵</span>'
+  trailLegend.innerHTML = inoLegend
   ;(app.querySelector('#map') as HTMLElement).append(trailLegend)
 
   let eraFilter: number | null = null
@@ -390,18 +414,25 @@ async function mount(data: Dataset): Promise<void> {
     inoButton.setAttribute('aria-checked', viewMode === 'ino' ? 'true' : 'false')
     meijiButton.setAttribute('aria-checked', viewMode === 'meiji' ? 'true' : 'false')
     bungoButton.setAttribute('aria-checked', viewMode === 'bungo' ? 'true' : 'false')
-    trailLegend.hidden = viewMode !== 'ino'
+    hosomichiButton.setAttribute('aria-checked', viewMode === 'hosomichi' ? 'true' : 'false')
+    trailLegend.hidden = viewMode !== 'ino' && viewMode !== 'hosomichi'
+    trailLegend.innerHTML = viewMode === 'hosomichi' ? hosomichiLegend : inoLegend
   }
 
-  function setViewMode(next: 'history' | 'ino' | 'meiji' | 'bungo'): void {
+  function setViewMode(next: ViewMode): void {
     if (viewMode === next) return
     viewMode = next
     paintMode()
-    const roster = next === 'meiji' ? MEIJI_CIRCLE : next === 'ino' ? INO_CIRCLE : next === 'bungo' ? BUNGO_CIRCLE : null
+    const roster =
+      next === 'meiji' ? MEIJI_CIRCLE : next === 'ino' ? INO_CIRCLE : next === 'bungo' ? BUNGO_CIRCLE : next === 'hosomichi' ? HOSOMICHI_CIRCLE : null
     eventList.setRoster(roster)
     prepared = prepare({ ...data, events: eventsForMode() })
     shownEventKey = ''
     glide.clear()
+    flightClock.clear()
+    flightHold = 0
+    if (flightFrame) cancelAnimationFrame(flightFrame)
+    flightFrame = 0
     playing = false
     stopLoop()
     bar.setPlaying(false)
@@ -409,6 +440,7 @@ async function mount(data: Dataset): Promise<void> {
     paintEraFilters()
     if (next === 'meiji' && (monthFloat < MEIJI_START || monthFloat > TIMELINE_END)) monthFloat = MEIJI_FOCUS
     if (next === 'bungo' && (monthFloat < bungoStart || monthFloat > bungoEnd)) monthFloat = dateToIndex(1001, 1)
+    if (next === 'hosomichi' && (monthFloat < hosomichiStart || monthFloat > hosomichiEnd)) monthFloat = hosomichiStart
     applyVisibleRange()
     render(false)
   }
@@ -423,6 +455,9 @@ async function mount(data: Dataset): Promise<void> {
     } else if (viewMode === 'bungo') {
       rangeStart = bungoStart
       rangeEnd = bungoEnd
+    } else if (viewMode === 'hosomichi') {
+      rangeStart = hosomichiStart
+      rangeEnd = hosomichiEnd
     } else if (eraFilter !== null) {
       rangeStart = ERAS[eraFilter].index
       const next = ERAS[eraFilter + 1]?.index
@@ -515,6 +550,7 @@ async function mount(data: Dataset): Promise<void> {
     if (viewMode === 'meiji' && !MEIJI_CIRCLE.has(id)) return false
     if (viewMode === 'ino' && !INO_CIRCLE.has(id)) return false
     if (viewMode === 'bungo' && !BUNGO_CIRCLE.has(id)) return false
+    if (viewMode === 'hosomichi' && !HOSOMICHI_CIRCLE.has(id)) return false
     if (!inSelectedEra(id)) return false
     return selectedPeople.size === 0 || selectedPeople.has(id)
   }
@@ -540,6 +576,7 @@ async function mount(data: Dataset): Promise<void> {
     if (viewMode === 'ino' && !event.personIds.some((id) => INO_CIRCLE.has(id))) return false
     if (viewMode === 'meiji' && !event.personIds.some((id) => MEIJI_CIRCLE.has(id))) return false
     if (viewMode === 'bungo' && !event.personIds.some((id) => BUNGO_CIRCLE.has(id))) return false
+    if (viewMode === 'hosomichi' && !event.personIds.some((id) => HOSOMICHI_CIRCLE.has(id))) return false
     if (event.personIds.length === 0) return selectedPeople.size === 0
     return event.personIds.some((id) => personShown(id))
   }
@@ -572,13 +609,15 @@ async function mount(data: Dataset): Promise<void> {
       eventMonths.some((eventMonth) => eventMonth < month),
       eventMonths.some((eventMonth) => eventMonth > month),
     )
+    advanceFlights(0)
     const markers = peopleAt(animate, animate ? clockDelta : 0)
     mapView.sync({
-      people: markers,
+      people: [...markers, ...headsAt()],
       spots: spotsAt(month),
       pulses: pulsesAt(month),
-      trails: surveyTrails(markers),
+      trails: [...surveyTrails(markers), ...hosomichiTrails(markers), ...headTrails()],
     })
+    ensureFlightLoop()
   }
 
   let clockDelta = 0
@@ -657,6 +696,22 @@ async function mount(data: Dataset): Promise<void> {
     return trails
   }
 
+  function hosomichiTrails(markers: MapPerson[]): MapTrail[] {
+    if (viewMode !== 'hosomichi' || !personShown('basho')) return []
+    const placement = placementAt(prepared, 'basho', monthFloat)
+    const marker = markers.find((person) => person.id === 'basho')
+    const tip =
+      marker && placement?.fromPlaceId
+        ? { fromId: placement.fromPlaceId, lat: marker.lat, lng: marker.lng }
+        : null
+    return surveyTrail(prepared.tracks.get('basho'), prepared.placesById, monthFloat, '', tip).map((points, index) => ({
+      id: `basho-road-${index}`,
+      points,
+      color: '#3e5c3a',
+      dash: '',
+    }))
+  }
+
   function spotsAt(month: number): MapSpot[] {
     const spots: MapSpot[] = []
     for (const place of prepared.places) {
@@ -708,6 +763,112 @@ async function mount(data: Dataset): Promise<void> {
     }))
   }
 
+  function advanceFlights(delta: number): void {
+    const live = new Set<string>()
+    for (const [personId, points] of prepared.flights) {
+      const placement = headPlacement(points, monthFloat)
+      if (!placement?.flying || !personShown(personId)) continue
+      live.add(personId)
+      if (!flightClock.has(personId)) flightClock.set(personId, reduceMotion ? 1 : 0)
+      if (reduceMotion || delta === 0) continue
+      const next = Math.min(1, (flightClock.get(personId) ?? 0) + delta / 1.6)
+      flightClock.set(personId, next)
+    }
+    for (const id of flightClock.keys()) {
+      if (!live.has(id)) flightClock.delete(id)
+    }
+  }
+
+  function flightPending(): boolean {
+    for (const [personId, points] of prepared.flights) {
+      if (!personShown(personId)) continue
+      if (!headPlacement(points, monthFloat)?.flying) continue
+      if ((flightClock.get(personId) ?? 0) < 1) return true
+    }
+    return false
+  }
+
+  function nextFlightMonth(after: number): number | null {
+    const floor = Math.floor(after)
+    let soonest: number | null = null
+    for (const [personId, points] of prepared.flights) {
+      if (!personShown(personId) || points.length < 2) continue
+      for (let i = 1; i < points.length; i++) {
+        const at = points[i].index
+        if (at <= floor) continue
+        if (soonest === null || at < soonest) soonest = at
+      }
+    }
+    return soonest
+  }
+
+  function headsAt(): MapPerson[] {
+    const heads: MapPerson[] = []
+    for (const [personId, points] of prepared.flights) {
+      if (!personShown(personId)) continue
+      const placement = headPlacement(points, monthFloat)
+      if (!placement) continue
+      const person = peopleById.get(personId)
+      const place = prepared.placesById.get(placement.placeId)
+      if (!person || !place) continue
+      let lat = place.lat
+      let lng = place.lng
+      if (placement.flying && placement.fromPlaceId) {
+        const from = prepared.placesById.get(placement.fromPlaceId)
+        if (from) {
+          const point = flightPoint(from, place, smoothstep(flightClock.get(personId) ?? 0))
+          lat = point.lat
+          lng = point.lng
+        }
+      }
+      heads.push({
+        id: `${personId}-head`,
+        name: `${person.name}の首`,
+        category: person.category,
+        summary: person.summary,
+        lat,
+        lng,
+        kind: 'head',
+      })
+    }
+    return heads
+  }
+
+  function headTrails(): MapTrail[] {
+    const trails: MapTrail[] = []
+    for (const [personId, points] of prepared.flights) {
+      if (!personShown(personId)) continue
+      const placement = headPlacement(points, monthFloat)
+      if (!placement?.flying || !placement.fromPlaceId) continue
+      const from = prepared.placesById.get(placement.fromPlaceId)
+      const to = prepared.placesById.get(placement.placeId)
+      if (!from || !to) continue
+      const traveled = flightClock.get(personId) ?? 0
+      const samples: [number, number][] = []
+      for (let step = 0; step <= 24; step++) {
+        const point = flightPoint(from, to, (step / 24) * traveled)
+        samples.push([point.lat, point.lng])
+      }
+      if (samples.length >= 2) trails.push({ id: `${personId}-head`, points: samples, color: '#9c3b2e', dash: '2 5' })
+    }
+    return trails
+  }
+
+  function ensureFlightLoop(): void {
+    if (reduceMotion || playing || flightFrame || !flightPending()) return
+    flightLast = performance.now()
+    flightFrame = requestAnimationFrame(tickFlight)
+  }
+
+  function tickFlight(now: number): void {
+    flightFrame = 0
+    if (playing) return
+    const delta = Math.min(0.05, (now - flightLast) / 1000)
+    flightLast = now
+    advanceFlights(delta)
+    render(false)
+  }
+
   function startLoop(): void {
     if (frame) return
     lastTick = performance.now()
@@ -724,7 +885,19 @@ async function mount(data: Dataset): Promise<void> {
     if (!playing) return
     clockDelta = Math.min(0.25, (now - lastTick) / 1000)
     lastTick = now
-    monthFloat = Math.min(rangeEnd, monthFloat + clockDelta * speed.monthsPerSecond)
+    if (flightPending()) {
+      advanceFlights(clockDelta)
+      flightHold = 0.45
+    } else if (flightHold > 0) {
+      flightHold = Math.max(0, flightHold - clockDelta)
+    } else {
+      const landing = nextFlightMonth(monthFloat)
+      let next = monthFloat + clockDelta * speed.monthsPerSecond
+      if (landing !== null && monthFloat < landing && next > landing) next = landing
+      monthFloat = Math.min(rangeEnd, next)
+      advanceFlights(0)
+      if (flightPending()) flightHold = 0.45
+    }
     render(true)
     if (monthFloat >= rangeEnd) {
       playing = false

@@ -18,10 +18,17 @@ export interface Prepared {
   places: Place[]
   placesById: Map<string, Place>
   tracks: Map<string, TrackPoint[]>
+  flights: Map<string, TrackPoint[]>
   deaths: Map<string, number>
   departures: Map<string, number>
   castles: Map<string, CastleInterval[]>
   events: Dataset['events']
+}
+
+export interface HeadPlacement {
+  placeId: string
+  fromPlaceId: string | null
+  flying: boolean
 }
 
 export interface Placement {
@@ -38,6 +45,7 @@ const POSITION_TYPES = new Set<EventType>(['appear', 'move'])
 export function prepare(dataset: Dataset): Prepared {
   const placesById = new Map(dataset.places.map((place) => [place.id, place]))
   const tracks = new Map<string, TrackPoint[]>()
+  const flights = new Map<string, TrackPoint[]>()
   const deaths = new Map<string, number>()
   const departures = new Map<string, number>()
   const openCastle = new Map<string, number | null>()
@@ -51,6 +59,13 @@ export function prepare(dataset: Dataset): Prepared {
         const track = tracks.get(personId) ?? []
         track.push({ index: event.index, placeId: event.placeId })
         tracks.set(personId, track)
+      }
+    }
+    if (event.scope === 'flight') {
+      for (const personId of event.personIds) {
+        const flight = flights.get(personId) ?? []
+        flight.push({ index: event.index, placeId: event.placeId })
+        flights.set(personId, flight)
       }
     }
     if (event.type === 'death') {
@@ -88,6 +103,7 @@ export function prepare(dataset: Dataset): Prepared {
     places: dataset.places,
     placesById,
     tracks,
+    flights,
     deaths,
     departures,
     castles,
@@ -125,6 +141,36 @@ export function placementAt(prepared: Prepared, personId: string, monthFloat: nu
     fromPlaceId: current.placeId,
     t: (monthFloat - depart) / (next.index - depart),
   }
+}
+
+/** 首は最初の月から直前の場所に留まり、次の場所の月にそこへ飛ぶ。着いた月の翌月からは出さない。 */
+export function headPlacement(points: TrackPoint[] | undefined, monthFloat: number): HeadPlacement | null {
+  if (!points || points.length === 0) return null
+  const month = Math.floor(monthFloat)
+  if (month < points[0].index || month > points[points.length - 1].index) return null
+  for (let i = 0; i < points.length - 1; i++) {
+    const from = points[i]
+    const to = points[i + 1]
+    if (month < to.index) return { placeId: from.placeId, fromPlaceId: null, flying: false }
+    if (month === to.index) return { placeId: to.placeId, fromPlaceId: from.placeId, flying: true }
+  }
+  return { placeId: points[points.length - 1].placeId, fromPlaceId: null, flying: false }
+}
+
+/** 二点を結ぶ弧の上の点。t は 0 が出発、1 が到着。 */
+export function flightPoint(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+  t: number,
+): { lat: number; lng: number } {
+  const clamped = Math.min(1, Math.max(0, t))
+  const lat = from.lat + (to.lat - from.lat) * clamped
+  const lng = from.lng + (to.lng - from.lng) * clamped
+  const dx = to.lng - from.lng
+  const dy = to.lat - from.lat
+  const len = Math.hypot(dx, dy) || 1
+  const lift = Math.sin(Math.PI * clamped) * len * 0.15
+  return { lat: lat + (dx / len) * lift, lng: lng - (dy / len) * lift }
 }
 
 export function castleLordNames(

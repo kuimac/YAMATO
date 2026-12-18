@@ -46,7 +46,7 @@
   - `castle_built` / `castle_fallen`: 城の表示と消去。場所の `kind` は `castle`
   - `note`: 一覧だけの出来事
 - `importance`: `1`（大事件）または `2`
-- `scope`: 空、または `survey`。`survey` は伊能忠敬モードのときだけ地図と一覧に出す
+- `scope`: 空、`survey`、`flight`、または `hosomichi`。`survey` は伊能忠敬モードのときだけ地図と一覧に出す。`hosomichi` は奥の細道モードのときだけ、芭蕉の道筋を出す。人物が必要。`flight` は晒された首など、人物が死んだあとも地図に出す印。同じ人物の `flight` を月順に結び、次の場所の月に前の場所からそこへ飛ばす。着いた月の翌月からは出さない。人物が必要。
 - 同じ月に複数の `move` がある人物は、ファイルで後の行の場所が採用される
 
 ## nengo.csv
